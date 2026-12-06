@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile } from "firebase/auth";
 import { collection, doc, getDocs, setDoc, deleteDoc } from "firebase/firestore";
 import { auth, db } from "./lib/firebase";
@@ -57,7 +57,7 @@ const nav = [
 function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
-  const [auth, setAuth] = useState({ name: "", email: "", password: "" });
+  const [authForm, setAuth] = useState({ name: "", email: "", password: "" });
   const [page, setPage] = useState("dashboard");
   const [records, setRecords] = useState<RecordItem[]>([]);
   const [resources, setResources] = useState<ResourceItem[]>([]);
@@ -89,14 +89,14 @@ function App() {
     e.preventDefault(); setBusy(true);
     try {
       if (authMode === "register") {
-        if (auth.password.length < 10) throw new Error("Kata laluan mestilah sekurang-kurangnya 10 aksara.");
-        const credential = await createUserWithEmailAndPassword(auth, auth.email.trim(), auth.password);
-        const displayName = auth.name.trim() || "Guru";
+        if (authForm.password.length < 10) throw new Error("Kata laluan mestilah sekurang-kurangnya 10 aksara.");
+        const credential = await createUserWithEmailAndPassword(auth, authForm.email.trim(), authForm.password);
+        const displayName = authForm.name.trim() || "Guru";
         await updateProfile(credential.user, { displayName });
-        setUser({ id: credential.user.uid, name: displayName, email: credential.user.email || auth.email.trim() });
+        setUser({ id: credential.user.uid, name: displayName, email: credential.user.email || authForm.email.trim() });
         notify("Akaun berjaya didaftarkan. Selamat datang ke RPH Smart!");
       } else {
-        await signInWithEmailAndPassword(auth, auth.email.trim(), auth.password);
+        await signInWithEmailAndPassword(auth, authForm.email.trim(), authForm.password);
         notify("Log masuk berjaya. Selamat datang kembali!");
       }
     } catch (e: any) { notify(firebaseMessage(e)); }
@@ -150,7 +150,7 @@ function App() {
   }
 
   const title = nav.find(n => n[0] === page)?.[1] || "Dashboard";
-  if (!user) return <AuthScreen mode={authMode} setMode={setAuthMode} value={auth} setValue={setAuth} onSubmit={submitAuth} busy={busy} toast={toast} />;
+  if (!user) return <AuthScreen mode={authMode} setMode={setAuthMode} value={authForm} setValue={setAuth} onSubmit={submitAuth} busy={busy} toast={toast} />;
 
   return <div className="app-shell">
     <aside className="sidebar">
@@ -194,7 +194,7 @@ function Dashboard({records,resources,setPage}:any){
 function Empty({text}:any){return <div className="empty-state"><BookOpen size={25}/><p>{text}</p></div>}
 function RPHPage({records,onSave,askAI,busy,editing,setEditing,onDelete}:any){
  const blank={subject:"Bahasa Melayu",year:"Tahun 1",date:dateToday(),time:"",duration:"60 minit",className:"",pupils:"",topic:"",focus:"",sk:"",sp:"",objective:"",success:"",prior:"",bbm:"",emk:"",pak:"",kbat:"",assessment:"",steps:[{phase:"Set induksi",time:"5 minit",activity:""},{phase:"Langkah 1",time:"15 minit",activity:""},{phase:"Langkah 2",time:"20 minit",activity:""},{phase:"Penutup",time:"5 minit",activity:""}],reflection:""};
- const [d,setD]=useState<any>(blank); const [aiText,setAiText]=useState(""); const [showPreview,setShowPreview]=useState(false);
+ const [d,setD]=useState<any>(blank); const [search,setSearch]=useState(""); const [aiText,setAiText]=useState(""); const [showPreview,setShowPreview]=useState(false);
  useEffect(()=>{if(editing){setD({...blank,...editing.payload});setShowPreview(false)}else setD(blank)},[editing]);
  const set=(k:string,v:any)=>setD((x:any)=>({...x,[k]:v}));
  const setStep=(i:number,k:string,v:string)=>setD((x:any)=>({...x,steps:x.steps.map((s:any,n:number)=>n===i?{...s,[k]:v}:s)}));

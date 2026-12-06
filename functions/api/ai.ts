@@ -31,7 +31,18 @@ async function verifyFirebaseToken(request: Request) {
     const keyJwk = (await googleKeys()).find(key => (key as any).kid === header.kid);
     if (!keyJwk) throw new Error("key");
     const key = await crypto.subtle.importKey("jwk", keyJwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-    const valid = await crypto.subtle.verify({ name: "RSASSA-PKCS1-v1_5" }, key, decodeBase64Url(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+    const signature = decodeBase64Url(parts[2]);
+    const signatureBuffer = signature.buffer.slice(
+      signature.byteOffset,
+      signature.byteOffset + signature.byteLength
+    ) as ArrayBuffer;
+    const signedData = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
+    const valid = await crypto.subtle.verify(
+      { name: "RSASSA-PKCS1-v1_5" },
+      key,
+      signatureBuffer,
+      signedData
+    );
     if (!valid) throw new Error("signature");
     return claims;
   } catch (error) {
